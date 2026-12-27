@@ -485,14 +485,21 @@ function scramble() {
 const clock = ms => ms >= 60000 ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') + '.' + Math.floor(ms / 100) % 10 : (Math.floor(ms / 100) / 10).toFixed(1);
 // average of the last five without the best and the worst
 const ao5 = l => l.length < 5 ? 0 : l.slice(-5).map(q => q.ms).sort((a, b) => a - b).slice(1, 4).reduce((a, b) => a + b, 0) / 3;
+// the first SOLVE_CAP solves of a day earn XP; every solve counts for times and level
+const SOLVE_XP = 5, SOLVE_CAP = 10;
+const solvesOn = d => S.solves.filter(q => day(new Date(q.at)) === d).length;
+const levelFor = avg => !avg ? '' : avg < 35000 ? LV[2] : avg < 90000 ? LV[1] : LV[0];
 function timerPage() {
   const t = ui.timer, l = S.solves, best = l.length ? Math.min(...l.map(q => q.ms)) : 0, avg = ao5(l);
-  const next = avg && ui.track === LV[0] && avg < 90000 ? LV[1] : avg && ui.track === LV[1] && avg < 35000 ? LV[2] : '';
+  const lv = levelFor(avg), paid = Math.min(SOLVE_CAP, solvesOn(day())), up = LV.indexOf(lv) > LV.indexOf(ui.track);
+  const aim = lv === LV[0] ? `Average under 1:30 to reach ${LV[1]}.` : lv === LV[1] ? `Average under 35 seconds to reach ${LV[2]}.` : lv ? 'That is the top level.' : `${plural(5 - l.length, 'more solve')} to get your level.`;
   return `<main class="case"><div class="col"><div class="bartop"><button class="x" data-act="timer-close" aria-label="Back to practice">${ICON.close}</button><h1>Solve timer</h1></div>
   ${t.ph === 'run' ? '' : `<p>Yellow on top and blue in front. Do these moves, then check your cube against the picture.</p><div class="scr"><span class="alg">${t.scr.map(m => `<span>${m}</span>`).join('')}</span>${iso(C.run(C.solved(), t.scr), 'The cube after this scramble')}</div>`}
   <button class="tap ${t.ph === 'run' ? 'on' : ''}" data-act="tap" ${t.ph === 'run' ? 'data-stop' : 'data-hold'} id="main"><span><span class="clock" id="clock">${t.ph === 'done' ? clock(t.ms) : '0.0'}</span><span class="holdtext">${t.ph === 'run' ? 'Touch anywhere to stop' : t.ph === 'done' ? 'Hold, then let go for the next one' : 'Hold, then let go to start'}</span></span></button>
   ${t.ph === 'run' ? '' : `<div class="nums"><div><b>${best ? clock(best) : '–'}</b>best</div><div><b>${avg ? clock(avg) : '–'}</b>average of 5</div><div><b>${l.length}</b>solves</div></div>
-  ${next ? `<p>With this average you are ready for the ${next} lessons.</p>` : ''}${l.length ? `<h2>Latest times</h2><div class="times">${l.slice(-12).reverse().map(q => `<span>${clock(q.ms)}</span>`).join('')}</div><button class="btn ghost" data-act="undo-solve">Remove the last time</button>` : ''}
+  <div class="lvl"><div><small>Solve level</small><b>${lv || 'Not set yet'}</b><p>${aim}</p>${up ? `<button class="btn wide" data-act="level" data-v="${lv}">Go to ${lv} lessons</button>` : ''}</div>
+  <div><small>XP solves today</small><b>${paid} / ${SOLVE_CAP}</b><p>${paid < SOLVE_CAP ? `${SOLVE_XP} XP for each one.` : 'All earned. More solves still change your times and level.'}</p></div></div>
+  ${l.length ? `<h2>Latest times</h2><div class="times">${l.slice(-12).reverse().map(q => `<span>${clock(q.ms)}</span>`).join('')}</div><button class="btn ghost" data-act="undo-solve">Remove the last time</button>` : ''}
   <p style="margin-top:18px"><button class="btn ghost" data-act="new-scr">New scramble</button></p>`}</div></main>`;
 }
 
@@ -680,7 +687,7 @@ function render() {
 const cur = () => ses.steps[ses.i];
 const setLevel = v => { ui.track = ui.lib = v; try { localStorage.setItem(KEY + '-level', v); } catch (e) {} };
 const A = {
-  track: setLevel, level: v => { setLevel(v); sheet = null; ui.tab = 'learn'; }, levels: () => sheet = { levels: 1 },
+  track: setLevel, level: v => { setLevel(v); sheet = null; ui.timer = null; ui.tab = 'learn'; if (location.hash !== '#learn') location.hash = 'learn'; }, levels: () => sheet = { levels: 1 },
   scope: v => ui.scope = v, lib: v => ui.lib = v, filter: v => ui.filter = v,
   lesson: v => sheet = { lesson: v }, notation: () => sheet = { mv: 'R', mod: '' }, close: () => sheet = null,
   mod: v => sheet.mod = v, demo: v => { sheet.mv = v; }, again: () => { players[0]?.seek(0); players[0]?.play(); return 0; },
@@ -688,10 +695,13 @@ const A = {
   case: v => { ui.case = v; ui.msg = ''; ui.y = scrollY; }, 'case-close': () => { ui.case = null; ui.msg = ''; },
   tap: () => {
     const t = ui.timer;
-    if (t.ph === 'run') { t.ms = Date.now() - t.t0; t.ph = 'done'; t.scr = scramble(); S.solves.push({ ms: t.ms, at: Date.now(), lv: ui.track }); S.solves = S.solves.slice(-300); S.days[day()] = xpToday() + 5; save(); }
+    if (t.ph === 'run') { t.ms = Date.now() - t.t0; t.ph = 'done'; t.scr = scramble(); if (solvesOn(day()) < SOLVE_CAP) S.days[day()] = xpToday() + SOLVE_XP; S.solves.push({ ms: t.ms, at: Date.now(), lv: ui.track }); S.solves = S.solves.slice(-300); save(); }
     else { t.ph = 'run'; t.t0 = Date.now(); }
   },
-  'new-scr': () => { ui.timer = { ph: 'idle', scr: scramble() }; }, 'undo-solve': () => { S.solves.pop(); if (ui.timer.ph === 'done') ui.timer.ph = 'idle'; save(); }, 'timer-close': () => { ui.timer = null; },
+  'new-scr': () => { ui.timer = { ph: 'idle', scr: scramble() }; }, 'undo-solve': () => {
+    const d = day(new Date(S.solves.at(-1)?.at || 0));
+    if (S.solves.length && solvesOn(d) <= SOLVE_CAP) S.days[d] = Math.max(0, (S.days[d] || 0) - SOLVE_XP);
+    S.solves.pop(); if (ui.timer.ph === 'done') ui.timer.ph = 'idle'; save(); }, 'timer-close': () => { ui.timer = null; },
   drill: () => { begin('review', label(BY[ui.case]), ['gap', 'build', 'type', ...(S.set.cube && !easy(ui.case) ? ['cube'] : [])].map(t => step(t, ui.case)), { lv: BY[ui.case].lv }); return 0; },
   know: () => { put(ui.case, 3); clearKnown(); save(); },
   ver: v => { S.algs[ui.case] = { a: v === BY[ui.case].algs[0] ? '' : v, at: Date.now() }; delete byCache[ui.case]; ui.msg = 'Saved. The picture now shows how to hold the cube for this version.'; save(); },
