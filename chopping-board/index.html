@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chopping board designer</title>
+<meta name="claude:search" content="A chopping board design tool for woodworkers. Pick one of ten patterns, from plain staves to basket weave and tumbling blocks, set the size, height and woods, and see the board drawn to scale. It works out a cut list, the timber to buy and an illustrated assembly and glue order. Butcher's-apron blue and white with realistic wood. Also known as a cutting board or butcher block planner.">
+<meta name="description" content="Design a chopping board, then get its cut list and glue order.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#234a86">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:"Zilla Slab";src:url(zilla-slab.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--blue:#234a86;--deep:#1b3a6b;--bg:light-dark(#fff,#0f1a2c);--ink:light-dark(#14213a,#eef2f9);--soft:light-dark(#50607c,#a9b7d0);--line:light-dark(#ccd5e4,#31425f);--tint:light-dark(#eaf0f9,#1a2a45);--red:light-dark(#c8281e,#ff7a6b);--pick:light-dark(#234a86,#9dc0ff);--slab:"Zilla Slab",Rockwell,Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.no,.buy strong,td.id,td.q{font-variant-numeric:lining-nums}
+h1,h2,h3{font-family:var(--slab);font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:clamp(27px,3.4vw,36px)}h3{font-size:21px}
+p{margin:0}
+.band{padding:clamp(28px,4vw,52px) max(16px,calc((100vw - 1240px)/2),4vw)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+#bench{background:var(--blue) repeating-linear-gradient(90deg,#fff2 0 2px,transparent 2px 34px);color:#fff;padding-block:22px 26px}
+#bench header{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+#bench .now{font-size:17px}
+#bench .now b{font-weight:650}
+.work{display:grid;gap:22px;margin-top:16px}
+#view{display:block;width:100%;height:clamp(270px,58vw,520px)}
+.set{background:var(--bg);color:var(--ink);border-radius:6px;padding:18px;display:grid;gap:16px;align-content:start}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+legend,.lab{font-weight:650;padding:0;margin-bottom:6px}
+.dim{display:grid;grid-template-columns:64px 1fr 104px;gap:10px;align-items:center}
+.dim small{display:block;color:var(--soft);font-size:13px;line-height:1.2}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--pick);cursor:pointer}
+.box{display:flex;align-items:center;border:1px solid var(--soft);border-radius:4px;height:44px;padding-right:9px;background:var(--bg)}
+.box input{width:100%;border:0;background:none;height:100%;padding:0 0 0 10px;text-align:right;margin-right:4px;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield}
+.box input::-webkit-inner-spin-button{display:none}
+.wood{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center}
+.pick{position:relative;display:block}
+.pick i{position:absolute;left:9px;top:12px;width:20px;height:20px;border-radius:3px;pointer-events:none}
+select{width:100%;height:44px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);padding:0 2px 0 34px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--soft);border-radius:4px;overflow:hidden}
+.seg label{position:relative;text-align:center;line-height:42px;cursor:pointer}
+.seg label+label{border-left:1px solid var(--soft)}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg label:has(:checked){background:var(--blue);color:#fff;font-weight:650}
+.seg label:has(:focus-visible){outline:3px solid var(--red);outline-offset:-3px}
+.plain{border:0;background:none;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0;justify-self:start}
+
+#designs{display:grid;gap:24px}
+.shelf h2{font-size:24px}
+.shelf p{color:var(--soft);margin:2px 0 12px}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.card{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;border:0;background:none;padding:0;border-radius:6px}
+.card canvas{display:block;width:100%;aspect-ratio:3/2.1;background:var(--tint);border-radius:6px;box-shadow:inset 0 0 0 1px var(--line)}
+.card b{display:block;margin-top:8px;font-weight:650;line-height:1.25}
+.card span{display:block;color:var(--soft);font-size:14px;line-height:1.35;margin-top:2px}
+.card[aria-pressed=true] canvas{background:var(--blue);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--red)}
+@media(max-width:699px){.row{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-16px;padding:7px 16px 10px;scroll-padding:16px}.card{flex:0 0 40%;scroll-snap-align:start}}
+
+#cut{background:var(--tint)}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;margin-bottom:18px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:4px;background:var(--blue);color:#fff;font-weight:650}
+.btn:hover{background:var(--deep)}
+[hidden]{display:none!important}
+.two{display:grid;gap:32px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:650;color:var(--soft);font-size:14px;padding:0 10px 8px 0;vertical-align:bottom}
+td{border-top:1px solid var(--line);padding:10px 10px 10px 0;vertical-align:top}
+.n{text-align:right}
+td.id,td.q{font-family:var(--slab);font-weight:700;font-size:20px;line-height:1.2}
+td small{display:block;color:var(--soft);font-size:14px;line-height:1.35}
+.chip{display:inline-block;width:15px;height:15px;border-radius:3px;margin-right:8px;vertical-align:-2px;box-shadow:inset 0 0 0 1px #0003}
+.note{color:var(--soft);font-size:15px;margin-top:12px;max-width:68ch}
+.buy{list-style:none;margin:0;padding:0}
+.buy li{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.buy strong{font:700 26px/1 var(--slab)}
+.buy small{display:block;color:var(--soft);font-size:14px}
+
+ol.steps{list-style:none;margin:20px 0 0;padding:0}
+.steps>li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;padding:22px 0;border-top:1px solid var(--line)}
+.no{font:700 32px/1 var(--slab);color:var(--pick)}
+.glue{display:inline-block;background:light-dark(#c8281e,#b3241a);color:#fff;font:650 14px/1 Archivo,system-ui,sans-serif;padding:5px 8px;border-radius:3px;margin-left:8px;vertical-align:3px;white-space:nowrap}
+.steps p{max-width:66ch;margin-top:6px}
+.fig{margin:16px 0 0;grid-column:1/-1}
+.fig figcaption,.cap{color:var(--soft);font-size:14px;margin-bottom:6px}
+.fig svg{display:block;width:100%;height:auto;max-width:620px;overflow:visible}
+.fig text{font-family:Archivo,system-ui,sans-serif;fill:var(--ink)}
+.lay{list-style:none;margin:0;padding:0;max-width:620px}
+.lay li{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center;font-size:14px;line-height:1.2;min-height:20px}
+.lay .bar{display:flex;align-items:center;justify-content:center;font-weight:650;border-bottom:2px solid var(--bg)}
+.lay .gap{min-height:16px;color:var(--red);font-weight:650;margin-block:3px}
+.lay .gap::before{content:"";border-top:2px dashed var(--red)}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:4px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(min-width:900px){
+ .work{grid-template-columns:minmax(0,1fr) 370px;align-items:stretch}#view{height:100%;min-height:480px}
+ .two{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:56px}
+ .steps>li{grid-template-columns:60px minmax(0,5fr) minmax(0,6fr);column-gap:28px}.steps .fig{margin:0;grid-column:3}.no{font-size:40px}
+}
+@media(max-width:480px){table{font-size:15px}td,th{padding-right:7px}.lay li{grid-template-columns:minmax(0,1fr) 124px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+ :root{color-scheme:light!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .set,#designs,.acts,#toast{display:none!important}.work{display:block}#view{height:300px;min-height:0;object-fit:contain}
+ .band{padding:14px 0}.steps>li{break-inside:avoid;grid-template-columns:44px 1fr;padding:12px 0}.steps .fig{grid-column:2;margin-top:10px}tr,.buy li{break-inside:avoid}body{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="bench" class="band">
+  <header><h1>Chopping board designer</h1><p class="now" id="now" aria-live="polite"></p></header>
+  <div class="work">
+    <canvas id="view" role="img"></canvas>
+    <form class="set" id="form" aria-label="Board settings">
+      <fieldset><legend>Size</legend><div id="dims"></div></fieldset>
+      <fieldset><legend>Woods</legend><div id="woods" style="display:grid;gap:8px"></div></fieldset>
+      <fieldset><legend>Pattern size</legend><div class="seg" id="scale"></div></fieldset>
+      <button type="button" class="plain" id="reset">Reset this design</button>
+    </form>
+  </div>
+</section>
+<section id="designs" class="band">
+  <div class="shelf"><h2>Easy to make</h2><p>One round of gluing, no slicing. Good first boards.</p><div class="row" id="easy"></div></div>
+  <div class="shelf"><h2>Classic</h2><p>Glued, sliced and glued again. You need accurate saw cuts.</p><div class="row" id="classic"></div></div>
+</section>
+<section id="cut" class="band">
+  <div class="head"><h2>Cut list</h2><div class="acts"><button class="btn" id="copy">Copy cut list and steps</button><button class="btn" id="print">Print</button></div></div>
+  <div class="two">
+    <div><table><thead><tr><th>Part</th><th class="n">Qty</th><th>Wood</th><th class="n">Thick × wide × long, mm</th></tr></thead><tbody id="cuts"></tbody></table>
+    <p class="note">Sizes are planed and ready to glue. They already include extra for flattening and trimming.</p></div>
+    <div><h3 style="margin-bottom:12px">Materials to buy</h3><ul class="buy" id="buy"></ul>
+    <p class="note">Based on sawn boards 150 mm wide, with 15% spare. Buy more if the boards have knots or splits.</p></div>
+  </div>
+</section>
+<section class="band">
+  <h2>Assembly and glue order</h2>
+  <ol class="steps" id="steps"></ol>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script src="designs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
