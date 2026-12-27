@@ -485,14 +485,21 @@ function scramble() {
 const clock = ms => ms >= 60000 ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') + '.' + Math.floor(ms / 100) % 10 : (Math.floor(ms / 100) / 10).toFixed(1);
 // average of the last five without the best and the worst
 const ao5 = l => l.length < 5 ? 0 : l.slice(-5).map(q => q.ms).sort((a, b) => a - b).slice(1, 4).reduce((a, b) => a + b, 0) / 3;
+// the first SOLVE_CAP solves of a day earn XP; every solve counts for times and level
+const SOLVE_XP = 5, SOLVE_CAP = 10;
+const solvesOn = d => S.solves.filter(q => day(new Date(q.at)) === d).length;
+const levelFor = avg => !avg ? '' : avg < 35000 ? LV[2] : avg < 90000 ? LV[1] : LV[0];
 function timerPage() {
   const t = ui.timer, l = S.solves, best = l.length ? Math.min(...l.map(q => q.ms)) : 0, avg = ao5(l);
-  const next = avg && ui.track === LV[0] && avg < 90000 ? LV[1] : avg && ui.track === LV[1] && avg < 35000 ? LV[2] : '';
+  const lv = levelFor(avg), paid = Math.min(SOLVE_CAP, solvesOn(day())), up = LV.indexOf(lv) > LV.indexOf(ui.track);
+  const aim = lv === LV[0] ? `Average under 1:30 to reach ${LV[1]}.` : lv === LV[1] ? `Average under 35 seconds to reach ${LV[2]}.` : lv ? 'That is the top level.' : `${plural(5 - l.length, 'more solve')} to get your level.`;
   return `<main class="case"><div class="col"><div class="bartop"><button class="x" data-act="timer-close" aria-label="Back to practice">${ICON.close}</button><h1>Solve timer</h1></div>
   ${t.ph === 'run' ? '' : `<p>Yellow on top and blue in front. Do these moves, then check your cube against the picture.</p><div class="scr"><span class="alg">${t.scr.map(m => `<span>${m}</span>`).join('')}</span>${iso(C.run(C.solved(), t.scr), 'The cube after this scramble')}</div>`}
-  <button class="tap ${t.ph === 'run' ? 'on' : ''}" data-act="tap" id="main"><span><span class="clock" id="clock">${t.ph === 'done' ? clock(t.ms) : '0.0'}</span>${t.ph === 'run' ? 'Tap to stop' : t.ph === 'done' ? 'Tap to start the next one' : 'Tap to start'}</span></button>
+  <button class="tap ${t.ph === 'run' ? 'on' : ''}" data-act="tap" ${t.ph === 'run' ? 'data-stop' : 'data-hold'} id="main"><span><span class="clock" id="clock">${t.ph === 'done' ? clock(t.ms) : '0.0'}</span><span class="holdtext">${t.ph === 'run' ? 'Touch anywhere to stop' : t.ph === 'done' ? 'Hold, then let go for the next one' : 'Hold, then let go to start'}</span></span></button>
   ${t.ph === 'run' ? '' : `<div class="nums"><div><b>${best ? clock(best) : '–'}</b>best</div><div><b>${avg ? clock(avg) : '–'}</b>average of 5</div><div><b>${l.length}</b>solves</div></div>
-  ${next ? `<p>With this average you are ready for the ${next} lessons.</p>` : ''}${l.length ? `<h2>Latest times</h2><div class="times">${l.slice(-12).reverse().map(q => `<span>${clock(q.ms)}</span>`).join('')}</div><button class="btn ghost" data-act="undo-solve">Remove the last time</button>` : ''}
+  <div class="lvl"><div><small>Solve level</small><b>${lv || 'Not set yet'}</b><p>${aim}</p>${up ? `<button class="btn wide" data-act="level" data-v="${lv}">Go to ${lv} lessons</button>` : ''}</div>
+  <div><small>XP solves today</small><b>${paid} / ${SOLVE_CAP}</b><p>${paid < SOLVE_CAP ? `${SOLVE_XP} XP for each one.` : 'All earned. More solves still change your times and level.'}</p></div></div>
+  ${l.length ? `<h2>Latest times</h2><div class="times">${l.slice(-12).reverse().map(q => `<span>${clock(q.ms)}</span>`).join('')}</div><button class="btn ghost" data-act="undo-solve">Remove the last time</button>` : ''}
   <p style="margin-top:18px"><button class="btn ghost" data-act="new-scr">New scramble</button></p>`}</div></main>`;
 }
 
@@ -504,7 +511,7 @@ const seg = (act, opts, cur, name, c = '') => `<div class="seg ${c}" role="group
 const pips = b => `<span class="pips" role="img" aria-label="${lvl(b)}">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${i <= b ? 'on' : ''}"></i>`).join('')}</span>`;
 function bar() {
   const g = Math.min(100, 100 * xpToday() / S.set.goal);
-  return `<header class="top"><div class="col"><span class="stat" title="Day streak">${ICON.flame}<b>${streak()}</b><span class="sr">day streak</span></span><span class="goal"><span class="track"><i style="width:${g}%"></i></span><b>${xpToday()}</b> / ${S.set.goal} XP</span></div></header>`;
+  return `<header class="top"><div class="col"><span class="stat" title="Day streak">${ICON.flame}<b>${streak()}</b><span class="sr">day streak</span></span><span class="goal"><span class="track"><i style="width:${g}%"></i></span>${g < 100 ? `<b>${xpToday()}</b> / ${S.set.goal} XP` : `<b>Goal met</b> ${xpToday()} XP today`}</span></div></header>`;
 }
 const nav = () => `<nav class="tabs"><div class="col">${[['learn', 'Learn'], ['practice', 'Practice'], ['cases', 'Cases'], ['me', 'Me']].map(([v, t]) => `<a href="#${v}" ${ui.tab === v ? 'aria-current="page"' : ''}>${ICON[v]}${t}${v === 'practice' && due().length ? `<em>${due().length}</em>` : ''}</a>`).join('')}</div></nav>`;
 const steps = l => `<ol class="steps">${l.map(x => `<li>${x}</li>`).join('')}</ol>`;
@@ -638,8 +645,8 @@ function footHTML(s) {
   let b;
   if (s.t === 'teach' || s.t === 'info') b = `<button class="btn wide" data-act="next" id="main">Got it</button>`;
   else if (s.t === 'do') b = `<button class="btn wide" data-act="next" id="main">Done, it worked</button><button class="btn text wide" data-act="next">I'll try it later</button>`;
-  else if (s.t === 'cube') b = s.ph === 'setup' ? `<button class="btn wide" data-act="cube-go" id="main">Start the timer</button><button class="btn text wide" data-act="no-cube">I don't have a cube right now</button>`
-    : s.ph === 'run' ? `<button class="btn red wide tall" data-act="cube-stop" id="main">Stop</button><button class="btn text wide" data-act="cube-give">Show me the algorithm</button>`
+  else if (s.t === 'cube') b = s.ph === 'setup' ? `<button class="btn wide tall" data-act="cube-go" data-hold id="main"><span class="holdtext">Hold, then let go to start</span></button><button class="btn text wide" data-act="no-cube">I don't have a cube right now</button>`
+    : s.ph === 'run' ? `<button class="btn red wide tall" data-act="cube-stop" data-stop id="main">Touch to stop</button><button class="btn text wide" data-act="cube-give">Show me the algorithm</button>`
     : `<div class="three"><button class="btn red" data-act="grade" data-v="0">Forgot</button><button class="btn yel" data-act="grade" data-v="1">Slow</button><button class="btn green" data-act="grade" data-v="2">Got it</button></div>`;
   else b = `<button class="btn wide" data-act="check" id="main" ${ready(s) ? '' : 'disabled'}>Check</button>${s.t === 'type' ? '<button class="btn text wide" data-act="giveup">I don\'t remember</button>' : ''}`;
   return `<div class="foot"><div class="col">${b}</div></div>`;
@@ -680,7 +687,7 @@ function render() {
 const cur = () => ses.steps[ses.i];
 const setLevel = v => { ui.track = ui.lib = v; try { localStorage.setItem(KEY + '-level', v); } catch (e) {} };
 const A = {
-  track: setLevel, level: v => { setLevel(v); sheet = null; ui.tab = 'learn'; }, levels: () => sheet = { levels: 1 },
+  track: setLevel, level: v => { setLevel(v); sheet = null; ui.timer = null; ui.tab = 'learn'; if (location.hash !== '#learn') location.hash = 'learn'; }, levels: () => sheet = { levels: 1 },
   scope: v => ui.scope = v, lib: v => ui.lib = v, filter: v => ui.filter = v,
   lesson: v => sheet = { lesson: v }, notation: () => sheet = { mv: 'R', mod: '' }, close: () => sheet = null,
   mod: v => sheet.mod = v, demo: v => { sheet.mv = v; }, again: () => { players[0]?.seek(0); players[0]?.play(); return 0; },
@@ -688,10 +695,13 @@ const A = {
   case: v => { ui.case = v; ui.msg = ''; ui.y = scrollY; }, 'case-close': () => { ui.case = null; ui.msg = ''; },
   tap: () => {
     const t = ui.timer;
-    if (t.ph === 'run') { t.ms = Date.now() - t.t0; t.ph = 'done'; t.scr = scramble(); S.solves.push({ ms: t.ms, at: Date.now(), lv: ui.track }); S.solves = S.solves.slice(-300); S.days[day()] = xpToday() + 5; save(); }
+    if (t.ph === 'run') { t.ms = Date.now() - t.t0; t.ph = 'done'; t.scr = scramble(); if (solvesOn(day()) < SOLVE_CAP) S.days[day()] = xpToday() + SOLVE_XP; S.solves.push({ ms: t.ms, at: Date.now(), lv: ui.track }); S.solves = S.solves.slice(-300); save(); }
     else { t.ph = 'run'; t.t0 = Date.now(); }
   },
-  'new-scr': () => { ui.timer = { ph: 'idle', scr: scramble() }; }, 'undo-solve': () => { S.solves.pop(); if (ui.timer.ph === 'done') ui.timer.ph = 'idle'; save(); }, 'timer-close': () => { ui.timer = null; },
+  'new-scr': () => { ui.timer = { ph: 'idle', scr: scramble() }; }, 'undo-solve': () => {
+    const d = day(new Date(S.solves.at(-1)?.at || 0));
+    if (S.solves.length && solvesOn(d) <= SOLVE_CAP) S.days[d] = Math.max(0, (S.days[d] || 0) - SOLVE_XP);
+    S.solves.pop(); if (ui.timer.ph === 'done') ui.timer.ph = 'idle'; save(); }, 'timer-close': () => { ui.timer = null; },
   drill: () => { begin('review', label(BY[ui.case]), ['gap', 'build', 'type', ...(S.set.cube && !easy(ui.case) ? ['cube'] : [])].map(t => step(t, ui.case)), { lv: BY[ui.case].lv }); return 0; },
   know: () => { put(ui.case, 3); clearKnown(); save(); },
   ver: v => { S.algs[ui.case] = { a: v === BY[ui.case].algs[0] ? '' : v, at: Date.now() }; delete byCache[ui.case]; ui.msg = 'Saved. The picture now shows how to hold the cube for this version.'; save(); },
@@ -746,11 +756,15 @@ document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.ta
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet) { sheet = null; return render(); }
   if (/INPUT/.test(e.target.tagName)) { if (e.key === 'Enter') { const b = e.target.parentElement.querySelector('[data-act]'); b?.click(); } return; }
-  if (!ses && ui.timer && (e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); A.tap(); return render(); }
+  if (!ses && ui.timer && e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); A.tap(); return render(); }
   if (!ses || sheet || e.ctrlKey || e.metaKey || e.altKey) return;
   const s = !ses.over && cur();
-  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' || (e.key === ' ' && s?.ph === 'run')) { e.preventDefault(); const m = $('#main'); if (m && !m.disabled) m.click(); return; }
+  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); const m = $('#main'); if (m && !m.disabled) m.click(); return; }
   if (s?.t === 'type' && ses.phase === 'ask') { const k = e.key === 'Backspace' ? 'del' : e.key; if (keysFor(K(s.id)).includes(k) || ["'", '2', 'del'].includes(k)) { e.preventDefault(); A.key(k); render(); } }
+});
+holdTimer({
+  isRunning: () => !sheet && (ses ? !ses.over && cur().t === 'cube' && cur().ph === 'run' : ui.timer?.ph === 'run'),
+  start: () => { ses ? A['cube-go']() : A.tap(); render(); scrollTo(0, 0); }, stop: () => { ses ? A['cube-stop']() : A.tap(); render(); },
 });
 function route() { const h = location.hash.slice(1); if (['learn', 'practice', 'cases', 'me'].includes(h)) { ui.tab = h; ui.case = ui.timer = null; ui.ask = ui.msg = ''; } if (!ses) { sheet = null; render(); scrollTo(0, 0); } }
 addEventListener('hashchange', route);
