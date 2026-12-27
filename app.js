@@ -459,7 +459,7 @@ const seg = (act, opts, cur, name) => `<div class="seg" role="group" aria-label=
 const pips = b => `<span class="pips" role="img" aria-label="${lvl(b)}">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${i <= b ? 'on' : ''}"></i>`).join('')}</span>`;
 function bar() {
   const g = Math.min(100, 100 * xpToday() / S.set.goal);
-  return `<header class="top"><div class="col"><span class="stat" title="Day streak">${ICON.flame}<b>${streak()}</b><span class="sr">day streak</span></span><span class="goal"><span class="track"><i style="width:${g}%"></i></span><b>${xpToday()}</b> / ${S.set.goal} XP</span></div></header>`;
+  return `<header class="top"><div class="col"><span class="stat" title="Day streak">${ICON.flame}<b>${streak()}</b><span class="sr">day streak</span></span><span class="goal"><span class="track"><i style="width:${g}%"></i></span>${g < 100 ? `<b>${xpToday()}</b> / ${S.set.goal} XP` : `<b>Goal met</b> ${xpToday()} XP today`}</span></div></header>`;
 }
 const nav = () => `<nav class="tabs"><div class="col">${[['learn', 'Learn'], ['practice', 'Practice'], ['cases', 'Cases'], ['me', 'Me']].map(([v, t]) => `<a href="#${v}" ${ui.tab === v ? 'aria-current="page"' : ''}>${ICON[v]}${t}${v === 'practice' && due().length ? `<em>${due().length}</em>` : ''}</a>`).join('')}</div></nav>`;
 
