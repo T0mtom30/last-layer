@@ -568,8 +568,8 @@ function footHTML(s) {
   if (ses.phase === 'wrong') return `<div class="foot bad" role="status"><div class="col"><b>${s.t === 'case' ? 'It solves ' + label(k) : 'The answer is ' + (s.t === 'name' ? label(k) : '')}</b>${s.t === 'case' || s.t === 'name' ? '' : `<p>${algHTML(k)}</p>`}<p>${ses.kind === 'test' ? '' : 'You will see it again before the end.'}</p><button class="btn red wide" data-act="next" id="main">Continue</button></div></div>`;
   let b;
   if (s.t === 'teach') b = `<button class="btn wide" data-act="next" id="main">Got it</button>`;
-  else if (s.t === 'cube') b = s.ph === 'setup' ? `<button class="btn wide" data-act="cube-go" id="main">Start the timer</button><button class="btn text wide" data-act="no-cube">I don't have a cube right now</button>`
-    : s.ph === 'run' ? `<button class="btn red wide tall" data-act="cube-stop" id="main">Stop</button><button class="btn text wide" data-act="cube-give">Show me the algorithm</button>`
+  else if (s.t === 'cube') b = s.ph === 'setup' ? `<button class="btn wide tall" data-act="cube-go" data-hold id="main"><span class="holdtext">Hold, then let go to start</span></button><button class="btn text wide" data-act="no-cube">I don't have a cube right now</button>`
+    : s.ph === 'run' ? `<button class="btn red wide tall" data-act="cube-stop" data-stop id="main">Touch to stop</button><button class="btn text wide" data-act="cube-give">Show me the algorithm</button>`
     : `<div class="three"><button class="btn red" data-act="grade" data-v="0">Forgot</button><button class="btn yel" data-act="grade" data-v="1">Slow</button><button class="btn green" data-act="grade" data-v="2">Got it</button></div>`;
   else b = `<button class="btn wide" data-act="check" id="main" ${ready(s) ? '' : 'disabled'}>Check</button>${s.t === 'type' ? '<button class="btn text wide" data-act="giveup">I don\'t remember</button>' : ''}`;
   return `<div class="foot"><div class="col">${b}</div></div>`;
@@ -671,8 +671,12 @@ document.addEventListener('keydown', e => {
   if (/INPUT/.test(e.target.tagName)) { if (e.key === 'Enter') { const b = e.target.parentElement.querySelector('[data-act]'); b?.click(); } return; }
   if (!ses || sheet || e.ctrlKey || e.metaKey || e.altKey) return;
   const s = !ses.over && cur();
-  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' || (e.key === ' ' && s?.ph === 'run')) { e.preventDefault(); const m = $('#main'); if (m && !m.disabled) m.click(); return; }
+  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); const m = $('#main'); if (m && !m.disabled) m.click(); return; }
   if (s?.t === 'type' && ses.phase === 'ask') { const k = e.key === 'Backspace' ? 'del' : e.key; if (KEYS.includes(k) || ["'", '2', 'del'].includes(k)) { e.preventDefault(); A.key(k); render(); } }
+});
+holdTimer({
+  isRunning: () => !!ses && !ses.over && !sheet && cur().t === 'cube' && cur().ph === 'run',
+  start: () => { A['cube-go'](); render(); }, stop: () => { A['cube-stop'](); render(); },
 });
 function route() { const h = location.hash.slice(1); if (['learn', 'practice', 'cases', 'me'].includes(h)) { ui.tab = h; ui.case = null; ui.ask = ui.msg = ''; } if (!ses) { sheet = null; render(); scrollTo(0, 0); } }
 addEventListener('hashchange', route);

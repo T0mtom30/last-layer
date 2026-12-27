@@ -107,12 +107,14 @@ h1{font-size:36px}h2{font-size:23px}:focus-visible{outline-color:var(--fink)}
 .foot{background:#131316;color:#fff;border:0;padding-top:8px}.foot .btn{box-shadow:none}.foot .btn:disabled{background:#3a3a42;color:#b9bac3}.foot .btn.text{background:none;color:#fff}.foot.good{background:#087a3a;color:#fff}.foot.bad{background:#b51d1d;color:#fff}.foot.good .btn,.foot.bad .btn{background:#fff;color:#131316;box-shadow:var(--flat)}
 .sheet{background:#fff;color:#131316;box-shadow:0 0 0 4px #131316}.moves [aria-pressed=true]{background:#ffd21f;color:#131316}.tile small{color:#a11a1a}.danger{background:#ffe0dc}
 .over .nums{margin-top:22px}.x{border-radius:14px}
+[data-hold],[data-stop]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.btn[data-hold=wait],.tap[data-hold=wait]{background:#d92b2b;color:#fff}.btn[data-hold=ready],.tap[data-hold=ready]{background:#0a9a4a;color:#131316}.btn[data-hold]:active{transform:none}
 </style>
 </head>
 <body data-track="OLL" data-at="learn">
 <div id="app"></div>
 <script src="cube.js"></script>
 <script src="data.js"></script>
+<script src="hold.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -490,7 +490,7 @@ function timerPage() {
   const next = avg && ui.track === LV[0] && avg < 90000 ? LV[1] : avg && ui.track === LV[1] && avg < 35000 ? LV[2] : '';
   return `<main class="case"><div class="col"><div class="bartop"><button class="x" data-act="timer-close" aria-label="Back to practice">${ICON.close}</button><h1>Solve timer</h1></div>
   ${t.ph === 'run' ? '' : `<p>Yellow on top and blue in front. Do these moves, then check your cube against the picture.</p><div class="scr"><span class="alg">${t.scr.map(m => `<span>${m}</span>`).join('')}</span>${iso(C.run(C.solved(), t.scr), 'The cube after this scramble')}</div>`}
-  <button class="tap ${t.ph === 'run' ? 'on' : ''}" data-act="tap" id="main"><span><span class="clock" id="clock">${t.ph === 'done' ? clock(t.ms) : '0.0'}</span>${t.ph === 'run' ? 'Tap to stop' : t.ph === 'done' ? 'Tap to start the next one' : 'Tap to start'}</span></button>
+  <button class="tap ${t.ph === 'run' ? 'on' : ''}" data-act="tap" ${t.ph === 'run' ? 'data-stop' : 'data-hold'} id="main"><span><span class="clock" id="clock">${t.ph === 'done' ? clock(t.ms) : '0.0'}</span><span class="holdtext">${t.ph === 'run' ? 'Touch anywhere to stop' : t.ph === 'done' ? 'Hold, then let go for the next one' : 'Hold, then let go to start'}</span></span></button>
   ${t.ph === 'run' ? '' : `<div class="nums"><div><b>${best ? clock(best) : '–'}</b>best</div><div><b>${avg ? clock(avg) : '–'}</b>average of 5</div><div><b>${l.length}</b>solves</div></div>
   ${next ? `<p>With this average you are ready for the ${next} lessons.</p>` : ''}${l.length ? `<h2>Latest times</h2><div class="times">${l.slice(-12).reverse().map(q => `<span>${clock(q.ms)}</span>`).join('')}</div><button class="btn ghost" data-act="undo-solve">Remove the last time</button>` : ''}
   <p style="margin-top:18px"><button class="btn ghost" data-act="new-scr">New scramble</button></p>`}</div></main>`;
@@ -638,8 +638,8 @@ function footHTML(s) {
   let b;
   if (s.t === 'teach' || s.t === 'info') b = `<button class="btn wide" data-act="next" id="main">Got it</button>`;
   else if (s.t === 'do') b = `<button class="btn wide" data-act="next" id="main">Done, it worked</button><button class="btn text wide" data-act="next">I'll try it later</button>`;
-  else if (s.t === 'cube') b = s.ph === 'setup' ? `<button class="btn wide" data-act="cube-go" id="main">Start the timer</button><button class="btn text wide" data-act="no-cube">I don't have a cube right now</button>`
-    : s.ph === 'run' ? `<button class="btn red wide tall" data-act="cube-stop" id="main">Stop</button><button class="btn text wide" data-act="cube-give">Show me the algorithm</button>`
+  else if (s.t === 'cube') b = s.ph === 'setup' ? `<button class="btn wide tall" data-act="cube-go" data-hold id="main"><span class="holdtext">Hold, then let go to start</span></button><button class="btn text wide" data-act="no-cube">I don't have a cube right now</button>`
+    : s.ph === 'run' ? `<button class="btn red wide tall" data-act="cube-stop" data-stop id="main">Touch to stop</button><button class="btn text wide" data-act="cube-give">Show me the algorithm</button>`
     : `<div class="three"><button class="btn red" data-act="grade" data-v="0">Forgot</button><button class="btn yel" data-act="grade" data-v="1">Slow</button><button class="btn green" data-act="grade" data-v="2">Got it</button></div>`;
   else b = `<button class="btn wide" data-act="check" id="main" ${ready(s) ? '' : 'disabled'}>Check</button>${s.t === 'type' ? '<button class="btn text wide" data-act="giveup">I don\'t remember</button>' : ''}`;
   return `<div class="foot"><div class="col">${b}</div></div>`;
@@ -746,11 +746,15 @@ document.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.ta
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet) { sheet = null; return render(); }
   if (/INPUT/.test(e.target.tagName)) { if (e.key === 'Enter') { const b = e.target.parentElement.querySelector('[data-act]'); b?.click(); } return; }
-  if (!ses && ui.timer && (e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); A.tap(); return render(); }
+  if (!ses && ui.timer && e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); A.tap(); return render(); }
   if (!ses || sheet || e.ctrlKey || e.metaKey || e.altKey) return;
   const s = !ses.over && cur();
-  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' || (e.key === ' ' && s?.ph === 'run')) { e.preventDefault(); const m = $('#main'); if (m && !m.disabled) m.click(); return; }
+  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); const m = $('#main'); if (m && !m.disabled) m.click(); return; }
   if (s?.t === 'type' && ses.phase === 'ask') { const k = e.key === 'Backspace' ? 'del' : e.key; if (keysFor(K(s.id)).includes(k) || ["'", '2', 'del'].includes(k)) { e.preventDefault(); A.key(k); render(); } }
+});
+holdTimer({
+  isRunning: () => !sheet && (ses ? !ses.over && cur().t === 'cube' && cur().ph === 'run' : ui.timer?.ph === 'run'),
+  start: () => { ses ? A['cube-go']() : A.tap(); render(); scrollTo(0, 0); }, stop: () => { ses ? A['cube-stop']() : A.tap(); render(); },
 });
 function route() { const h = location.hash.slice(1); if (['learn', 'practice', 'cases', 'me'].includes(h)) { ui.tab = h; ui.case = ui.timer = null; ui.ask = ui.msg = ''; } if (!ses) { sheet = null; render(); scrollTo(0, 0); } }
 addEventListener('hashchange', route);
